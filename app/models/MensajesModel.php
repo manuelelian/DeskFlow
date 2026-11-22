@@ -26,24 +26,24 @@ class MensajesModel extends Model {
         return DataBase::execute($sql, $params);
     }
 
-    /**
-     * Obtiene todos los mensajes asociados a un ticket específico junto con los datos del autor
-     * Recibe el ID del ticket
-     * Retorna un arreglo de objetos con los mensajes, ordenados del más antiguo al más nuevo
+/**
+     * Obtiene todo el hilo de mensajes de un ticket ordenados cronológicamente,
+     * incluyendo los mensajes moderados (eliminados lógicamente) para mostrar el aviso o auditarlos.
      */
     public function obtenerMensajesPorTicket($id_ticket) {
-        // Unimos la tabla mensajes (m) con usuarios (u) para traer nombre, apellido y rol del autor
-        $sql = "SELECT m.*, u.nombre, u.apellido, u.id_rol 
+        $sql = "SELECT m.*, 
+                       u.nombre, u.apellido, u.id_rol,
+                       adm.nombre AS admin_eliminador_nombre, adm.apellido AS admin_eliminador_apellido
                 FROM mensajes m
                 INNER JOIN usuarios u ON m.id_usuario = u.id
-                WHERE m.id_ticket = :id_ticket AND m.fecha_eliminacion IS NULL 
+                LEFT JOIN usuarios adm ON m.eliminado_por = adm.id
+                WHERE m.id_ticket = :id_ticket
                 ORDER BY m.fecha_envio ASC";
         
         $params = [
             ':id_ticket' => $id_ticket
         ];
-
-        // Usamos query() porque esperamos múltiples mensajes (un hilo)
+        
         return DataBase::query($sql, $params);
     }
 
@@ -81,22 +81,22 @@ class MensajesModel extends Model {
         return DataBase::execute($sql, $params);
     }
 
-    /**
-     * Realiza un borrado lógico de un mensaje (lo oculta)
-     * Recibe el ID del mensaje a eliminar y el ID del usuario que realiza la acción
-     * Retorna el resultado de la ejecución
+/**
+     * Aplica borrado lógico a un mensaje registrando el administrador y el motivo (RN05)
      */
-    public function eliminarLogico($id, $eliminado_por) {
+    public function eliminarLogico($id, $eliminado_por, $motivo = 'Incumplimiento de normas') {
         $sql = "UPDATE mensajes 
-                SET fecha_eliminacion = NOW(), eliminado_por = :eliminado_por 
+                SET fecha_eliminacion = NOW(), 
+                    eliminado_por = :eliminado_por,
+                    motivo_eliminacion = :motivo
                 WHERE id = :id AND fecha_eliminacion IS NULL";
         
         $params = [
             ':eliminado_por' => $eliminado_por,
+            ':motivo'        => $motivo,
             ':id'            => $id
         ];
         
-        // Usamos execute() para realizar el UPDATE
         return DataBase::execute($sql, $params);
     }
 }

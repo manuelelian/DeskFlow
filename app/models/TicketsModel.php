@@ -97,17 +97,24 @@ class TicketsModel extends Model {
     }
 
     /**
-     * Obtiene todos los detalles de un ticket específico mediante su ID
-     * Retorna un Objeto con los datos del ticket o false si no existe
+     * Obtiene todos los detalles de un ticket específico mediante su ID,
+     * incluyendo nombre/apellido del cliente, del agente asignado y de la categoría.
      */
     public function obtenerPorId($id) {
-        $sql = "SELECT * FROM tickets WHERE id = :id AND fecha_eliminacion IS NULL";
+        $sql = "SELECT t.*, 
+                       c.nombre AS cliente_nombre, c.apellido AS cliente_apellido, c.email AS cliente_email,
+                       a.nombre AS agente_nombre, a.apellido AS agente_apellido,
+                       cat.nombre AS categoria_nombre
+                FROM tickets t
+                INNER JOIN usuarios c ON t.id_cliente = c.id
+                LEFT JOIN usuarios a ON t.id_agente = a.id
+                INNER JOIN categorias cat ON t.id_categoria = cat.id
+                WHERE t.id = :id AND t.fecha_eliminacion IS NULL";
         
         $params = [
             ':id' => $id
         ];
         
-        // Usamos getRecord porque el ID es único y solo esperamos un resultado
         return DataBase::getRecord($sql, $params);
     }
 
@@ -216,6 +223,79 @@ class TicketsModel extends Model {
             ':id'             => $id_ticket
         ];
         
+        return DataBase::execute($sql, $params);
+    }
+
+    /**
+     * Lista TODOS los tickets del sistema para el Admin (incluye activos y eliminados lógicamente)
+     */
+    public function listarTodosLosTicketsAdmin() {
+        $sql = "SELECT t.*, 
+                       c.nombre AS cliente_nombre, c.apellido AS cliente_apellido,
+                       a.nombre AS agente_nombre, a.apellido AS agente_apellido,
+                       cat.nombre AS categoria_nombre
+                FROM tickets t
+                INNER JOIN usuarios c ON t.id_cliente = c.id
+                LEFT JOIN usuarios a ON t.id_agente = a.id
+                INNER JOIN categorias cat ON t.id_categoria = cat.id
+                ORDER BY t.fecha_creacion DESC";
+        
+        return DataBase::query($sql);
+    }
+
+    /**
+     * Obtiene un ticket por ID para el Admin, incluso si fue eliminado lógicamente
+     */
+    public function obtenerPorIdAdmin($id) {
+        $sql = "SELECT t.*, 
+                       c.nombre AS cliente_nombre, c.apellido AS cliente_apellido, c.email AS cliente_email,
+                       a.nombre AS agente_nombre, a.apellido AS agente_apellido,
+                       cat.nombre AS categoria_nombre
+                FROM tickets t
+                INNER JOIN usuarios c ON t.id_cliente = c.id
+                LEFT JOIN usuarios a ON t.id_agente = a.id
+                INNER JOIN categorias cat ON t.id_categoria = cat.id
+                WHERE t.id = :id";
+        
+        return DataBase::getRecord($sql, [':id' => $id]);
+    }
+
+    /**
+     * Permite al Administrador cambiar libremente el estado de un ticket (Abierto, En Proceso, Cerrado)
+     */
+    public function actualizarEstadoAdmin($id_ticket, $nuevo_estado, $modificado_por) {
+        if ($nuevo_estado === 'Cerrado') {
+            $sql = "UPDATE tickets 
+                    SET estado = :estado, fecha_cierre = NOW(), modificado_por = :modificado_por 
+                    WHERE id = :id";
+        } else {
+            $sql = "UPDATE tickets 
+                    SET estado = :estado, fecha_cierre = NULL, modificado_por = :modificado_por 
+                    WHERE id = :id";
+        }
+
+        $params = [
+            ':estado'         => $nuevo_estado,
+            ':modificado_por' => $modificado_por,
+            ':id'             => $id_ticket
+        ];
+
+        return DataBase::execute($sql, $params);
+    }
+
+    /**
+     * Restaura un ticket que había sido eliminado lógicamente
+     */
+    public function restaurarTicket($id_ticket, $modificado_por) {
+        $sql = "UPDATE tickets 
+                SET fecha_eliminacion = NULL, eliminado_por = NULL, modificado_por = :modificado_por 
+                WHERE id = :id";
+
+        $params = [
+            ':modificado_por' => $modificado_por,
+            ':id'             => $id_ticket
+        ];
+
         return DataBase::execute($sql, $params);
     }
 }

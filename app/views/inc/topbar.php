@@ -1,51 +1,44 @@
-<!-- Topbar Fijo Simplificado -->
-<nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-2 shadow-sm" style="margin-bottom: 20px;">
-  <div class="container-fluid px-4">
-    <!-- Botón Toggle para vista Mobile -->
-    <button class="navbar-toggler border-0 p-2 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#topbarNav" aria-controls="topbarNav" aria-expanded="false" aria-label="Toggle navigation">
-      <i class="fa-solid fa-bars fs-5 text-secondary"></i>
-    </button>
+<?php
 
-    <!-- Menú de Navegación -->
-    <div class="collapse navbar-collapse" id="topbarNav">
-      <ul class="navbar-nav ms-auto gap-lg-1 pt-2 pt-lg-0">
-        <li class="nav-item">
-          <a class="nav-link fw-semibold text-secondary px-3 rounded-3" href="#PATH#productos">
-            <i class="fa-solid fa-box me-1"></i> Productos
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link fw-medium text-secondary px-3 rounded-3" href="">
-            <i class="fa-solid fa-tags me-1"></i> Categorías
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link fw-medium text-secondary px-3 rounded-3" href="">
-            <i class="fa-solid fa-user me-1"></i> Clientes
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link fw-medium text-secondary px-3 rounded-3" href="">
-            <i class="fa-solid fa-boxes me-1"></i> Proveedores
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link fw-medium text-secondary px-3 rounded-3" href="">
-            <i class="fa-solid fa-copyright me-1"></i> Marcas
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link fw-medium text-secondary px-3 rounded-3" href="#PATH#ventas">
-            <i class="fa-solid fa-cart-shopping me-1"></i> Ventas
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link fw-medium text-secondary px-3 rounded-3" href="#PATH#account/salir">
-            <i class="fa-solid fa-door-open me-1"></i> Salir
-          </a>
-        </li>
-      </ul>
+// Detectamos el rol y nombre del usuario desde la sesión activa
+$rol_actual    = $_SESSION['USER']['id_rol'] ?? 0;
+$nombre_actual = $_SESSION['USER']['name'] ?? 'Usuario';
+
+// Configuramos enlaces, etiquetas e íconos según el rol (RN01)
+if ($rol_actual == 1) {
+    $url_inicio      = '/DeskFlow/cliente';
+    $subtitulo_barra = 'Portal Cliente';
+    $saludo_usuario  = '<i class="fa-regular fa-user me-1"></i> Hola, ' . htmlspecialchars($nombre_actual);
+} elseif ($rol_actual == 2) {
+    $url_inicio      = '/DeskFlow/agente';
+    $subtitulo_barra = 'Portal Agente';
+    $saludo_usuario  = '<i class="fa-regular fa-user me-1"></i> Agente: ' . htmlspecialchars($nombre_actual);
+} elseif ($rol_actual == 3) {
+    $url_inicio      = '/DeskFlow/admin';
+    $subtitulo_barra = 'Portal Administrador';
+    $saludo_usuario  = '<i class="fa-regular fa-user me-1"></i> Admin: ' . htmlspecialchars($nombre_actual);
+} else {
+    $url_inicio      = '/DeskFlow/home';
+    $subtitulo_barra = 'Soporte';
+    $saludo_usuario  = '<i class="fa-regular fa-user me-1"></i> ' . htmlspecialchars($nombre_actual);
+}
+?>
+<!-- Navbar Superior Unificada (inc/topbar.php) -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="<?= $url_inicio ?>">
+            <i class="fa-solid fa-headset me-2"></i>DeskFlow <span class="fw-light fs-6">| <?= $subtitulo_barra ?></span>
+        </a>
+        <div class="d-flex align-items-center">
+            <span class="navbar-text text-white me-3">
+                <?= $saludo_usuario ?>
+            </span>
+            <a href="/DeskFlow/account/perfil" class="btn btn-light btn-sm text-primary fw-semibold me-2 shadow-sm">
+                <i class="fa-solid fa-user-gear me-1"></i>Mi Perfil
+            </a>
+            <a href="/DeskFlow/account/salir" class="btn btn-outline-light btn-sm">
+                <i class="fa-solid fa-right-from-bracket me-1"></i>Salir
+            </a>
+        </div>
     </div>
-
-  </div>
 </nav>

@@ -25,22 +25,8 @@
 </head>
 <body>
 
-    <!-- Navbar Superior (Paleta unificada) -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/DeskFlow/admin">
-                <i class="fa-solid fa-headset me-2"></i>DeskFlow <span class="fw-light fs-6">| Portal Administrador</span>
-            </a>
-            <div class="d-flex align-items-center">
-                <span class="navbar-text text-white me-3">
-                    <i class="fa-solid fa-crown me-1 text-warning"></i> Admin: <?= htmlspecialchars($_SESSION['USER']['name'] ?? 'Administrador') ?>
-                </span>
-                <a href="/DeskFlow/account/salir" class="btn btn-outline-light btn-sm">
-                    <i class="fa-solid fa-right-from-bracket me-1"></i>Salir
-                </a>
-            </div>
-        </div>
-    </nav>
+    <!-- Navbar Superior Unificada -->
+    <?php include __DIR__ . '/../inc/topbar.php'; ?>
 
     <!-- Contenido Principal -->
     <div class="container pb-5">
@@ -49,7 +35,6 @@
         <div class="d-flex justify-content-between align-items-center mb-5 mt-3">
             <div>
                 <h2 class="fw-bold text-dark mb-1">Panel de Control Maestro</h2>
-                <p class="text-muted mb-0">Bienvenido. Desde aquí puedes gestionar los datos centrales y supervisar el sistema.</p>
             </div>
         </div>
 

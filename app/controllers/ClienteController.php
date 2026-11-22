@@ -122,7 +122,7 @@ class ClienteController extends Controller
         Response::render($this->viewDir(__NAMESPACE__), 'crear', $parametros_de_vista);
     }
 
-    public function actionVer($id = null)
+public function actionVer($id = null)
     {
         static::path();
 
@@ -142,17 +142,19 @@ class ClienteController extends Controller
         }
 
         $mensajesModel = new MensajesModel();
+        $archivosModel = new ArchivosModel();
         $error = '';
 
-        // 2. Si el cliente envía una respuesta por el chat (POST)
+        // 2. Si el cliente envía una respuesta o adjunto por el chat (POST)
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // Validamos Regla de Negocio RN03: Un ticket Cerrado no admite nuevos mensajes
             if ($ticket->estado === 'Cerrado') {
                 $error = "Este ticket se encuentra cerrado. No se pueden enviar más mensajes.";
             } else {
-                $contenido = trim($_POST['contenido'] ?? '');
+                $contenido    = trim($_POST['contenido'] ?? '');
+                $tieneAdjunto = (isset($_FILES['adjunto']) && $_FILES['adjunto']['error'] !== UPLOAD_ERR_NO_FILE);
 
-                if (!empty($contenido)) {
+                // Permitimos enviar solo texto, solo imagen/archivo, o ambos
+                if (!empty($contenido) || $tieneAdjunto) {
                     $nuevoMensaje = [
                         'id_ticket'  => $id,
                         'id_usuario' => $id_cliente,
@@ -160,21 +162,23 @@ class ClienteController extends Controller
                     ];
 
                     if ($mensajesModel->insertarMensaje($nuevoMensaje)) {
-                        // Obtenemos el ID del mensaje recién insertado usando la conexión PDO
-                        $id_mensaje = \DataBase::connection()->lastInsertId();
-
                         // Procesamos el archivo adjunto si fue enviado
                         if (isset($_FILES['adjunto']) && $_FILES['adjunto']['error'] === UPLOAD_ERR_OK) {
-                            $archivo = $_FILES['adjunto'];
-                            $tamanoMaximo = 5 * 1024 * 1024; // 5 MB en bytes
+                            $ultimoMsj = \DataBase::getRecord(
+                                "SELECT id FROM mensajes WHERE id_ticket = :id_ticket AND id_usuario = :id_usuario ORDER BY id DESC LIMIT 1",
+                                [':id_ticket' => $id, ':id_usuario' => $id_cliente]
+                            );
+                            $id_mensaje = $ultimoMsj ? $ultimoMsj->id : null;
 
+                            $archivo = $_FILES['adjunto'];
+                            $tamanoMaximo = 5 * 1024 * 1024;
                             $mimesPermitidos = [
                                 'image/jpeg', 'image/png', 'image/gif', 'application/pdf',
                                 'text/plain', 'application/msword',
                                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                             ];
-
                             $extensionesPermitidas = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'doc', 'docx'];
+
                             $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
                             $finfo = finfo_open(FILEINFO_MIME_TYPE);
                             $mimeReal = finfo_file($finfo, $archivo['tmp_name']);
@@ -185,27 +189,34 @@ class ClienteController extends Controller
                             } elseif (!in_array($ext, $extensionesPermitidas) || !in_array($mimeReal, $mimesPermitidos)) {
                                 $error = "Tipo de archivo no permitido. Solo se permiten imágenes, PDF, DOC o TXT.";
                             } else {
-                                $nombreGuardado = uniqid('adjunto_', true) . '.' . $ext;
-                                $directorioDestino = 'public/uploads/';
-                                $rutaCompleta = $directorioDestino . $nombreGuardado;
+                                $directorioFisico = __DIR__ . '/../../public/uploads/';
+                                if (!is_dir($directorioFisico)) {
+                                    mkdir($directorioFisico, 0777, true);
+                                }
 
-                                if (move_uploaded_file($archivo['tmp_name'], $rutaCompleta)) {
-                                    $archivosModel = new ArchivosModel();
+                                $nombreGuardado = uniqid('adjunto_', true) . '.' . $ext;
+                                $rutaFisicaCompleta = $directorioFisico . $nombreGuardado;
+                                $rutaBd = 'public/uploads/' . $nombreGuardado;
+
+                                if (move_uploaded_file($archivo['tmp_name'], $rutaFisicaCompleta)) {
                                     $archivosModel->guardarArchivo([
                                         'id_ticket'       => $id,
                                         'id_mensaje'      => $id_mensaje,
                                         'nombre_original' => $archivo['name'],
-                                        'ruta_archivo'    => $rutaCompleta,
+                                        'ruta_archivo'    => $rutaBd,
                                         'tipo_mime'       => $mimeReal,
                                         'tamano_bytes'    => $archivo['size'],
                                         'creado_por'      => $id_cliente
                                     ]);
+                                } else {
+                                    $error = "Error al mover el archivo subido al servidor. Verificá los permisos de la carpeta uploads.";
                                 }
                             }
+                        } elseif ($tieneAdjunto && $_FILES['adjunto']['error'] !== UPLOAD_ERR_OK) {
+                            $error = "Hubo un error al subir el archivo adjunto.";
                         }
 
                         if (empty($error)) {
-                            // Recargamos la página para limpiar el POST y mostrar el mensaje nuevo
                             header("Location: " . self::$path . "cliente/ver/" . $id);
                             exit;
                         }
@@ -213,38 +224,38 @@ class ClienteController extends Controller
                         $error = "No se pudo enviar el mensaje. Intentá nuevamente.";
                     }
                 } else {
-                    $error = "El mensaje no puede estar vacío.";
+                    $error = "Debés escribir un mensaje o adjuntar un archivo.";
                 }
             }
         }
 
-        // 3. Obtenemos todo el hilo de mensajes del ticket y los archivos adjuntos
+        // 3. Obtenemos el hilo de mensajes y los archivos adjuntos del ticket
         $mensajes = $mensajesModel->obtenerMensajesPorTicket($id);
-        $archivosModel = new ArchivosModel();
         $archivos = $archivosModel->obtenerArchivosPorTicket($id);
 
-        // Agrupamos los archivos por id_mensaje para mostrarlos fácilmente en la vista
         $archivosPorMensaje = [];
         $archivosTicket = [];
-        foreach ($archivos as $archivo) {
-            if (!empty($archivo->id_mensaje)) {
-                $archivosPorMensaje[$archivo->id_mensaje][] = $archivo;
-            } else {
-                $archivosTicket[] = $archivo;
+        if (is_array($archivos)) {
+            foreach ($archivos as $archivo) {
+                if (!empty($archivo->id_mensaje)) {
+                    $archivosPorMensaje[$archivo->id_mensaje][] = $archivo;
+                } else {
+                    $archivosTicket[] = $archivo;
+                }
             }
         }
 
         // 4. Preparamos los parámetros para la vista
         $parametros_de_vista = [
-            "head"                => SiteController::head(),
-            "header"              => SiteController::header(),
-            "topbar"              => SiteController::topbar(),
-            "menu"                => SiteController::menu(),
-            "ticket"              => $ticket,
-            "mensajes"            => $mensajes,
-            "archivosPorMensaje"  => $archivosPorMensaje,
-            "archivosTicket"      => $archivosTicket,
-            "error"               => $error
+            "head"               => SiteController::head(),
+            "header"             => SiteController::header(),
+            "topbar"             => SiteController::topbar(),
+            "menu"               => SiteController::menu(),
+            "ticket"             => $ticket,
+            "mensajes"           => $mensajes,
+            "archivosPorMensaje" => $archivosPorMensaje,
+            "archivosTicket"     => $archivosTicket,
+            "error"              => $error
         ];
 
         Response::render($this->viewDir(__NAMESPACE__), 'ver', $parametros_de_vista);

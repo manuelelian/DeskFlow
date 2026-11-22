@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Ticket #<?= htmlspecialchars($ticket->id) ?> - DeskFlow</title>
+    <title>Gestionar Ticket #<?= htmlspecialchars($ticket->id) ?> - DeskFlow</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- FontAwesome para íconos -->
+    <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <style>
         body {
@@ -14,262 +14,347 @@
             color: #1e293b;
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
-        .chat-box {
-            max-height: 450px;
+        .chat-container {
+            max-height: 460px;
             overflow-y: auto;
             background-color: #f1f5f9;
         }
-        .message-bubble {
-            max-width: 75%;
-            border-radius: 1rem;
-            padding: 0.75rem 1rem;
+        .chat-bubble {
+            max-width: 80%;
         }
     </style>
 </head>
 <body>
 
-    <!-- Navbar Superior -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/DeskFlow/agente">
-                <i class="fa-solid fa-headset me-2"></i>DeskFlow <span class="fw-light fs-6">| Portal Agente</span>
-            </a>
-            <div class="d-flex align-items-center">
-                <span class="navbar-text text-white me-3">
-                    <i class="fa-regular fa-user me-1"></i> Agente: <?= htmlspecialchars($_SESSION['USER']['name'] ?? 'Soporte') ?>
-                </span>
-                <a href="/DeskFlow/account/salir" class="btn btn-outline-light btn-sm">
-                    <i class="fa-solid fa-right-from-bracket me-1"></i>Salir
-                </a>
-            </div>
-        </div>
-    </nav>
+    <!-- Navbar Superior Unificada -->
+    <?php include __DIR__ . '/../inc/topbar.php'; ?>
 
     <!-- Contenido Principal -->
     <div class="container pb-5">
-        
-        <!-- Botón Volver y Acciones de Cabecera -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <a href="/DeskFlow/agente/personal" class="btn btn-outline-secondary btn-sm">
-                <i class="fa-solid fa-arrow-left me-1"></i>Volver a mi Bandeja
-            </a>
 
-            <!-- Si el ticket NO está cerrado, el botón abre el Modal de Confirmación de Cierre -->
-            <?php if ($ticket->estado !== 'Cerrado'): ?>
-                <button type="button" class="btn btn-danger btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCerrarTicket">
-                    <i class="fa-solid fa-check-circle me-1"></i>Resolver y Cerrar Ticket
-                </button>
-            <?php else: ?>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-secondary px-3 py-2 fs-6">Ticket Cerrado (Solo Lectura)</span>
-                    <!-- Botón para Reabrir Ticket Cerrado -->
-                    <button type="button" class="btn btn-warning btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalReabrirTicket">
-                        <i class="fa-solid fa-rotate-left me-1"></i>Reabrir Ticket
-                    </button>
-                </div>
-            <?php endif; ?>
+        <!-- Migas de pan / Volver -->
+        <div class="mb-3">
+            <a href="/DeskFlow/agente/personal" class="text-decoration-none text-secondary small fw-medium">
+                <i class="fa-solid fa-arrow-left me-1"></i> Volver a Mi Bandeja Personal
+            </a>
         </div>
 
-        <!-- Alertas de Error o Éxito -->
-        <?php if (!empty($error)): ?>
-            <div class="alert alert-danger shadow-sm border-0 rounded-3 mb-4" role="alert">
-                <i class="fa-solid fa-circle-exclamation me-2"></i><?= htmlspecialchars($error) ?>
-            </div>
-        <?php endif; ?>
-
+        <!-- Alertas de éxito de operaciones -->
         <?php if (isset($_GET['cerrado']) && $_GET['cerrado'] === 'exito'): ?>
-            <div class="alert alert-success shadow-sm border-0 rounded-3 mb-4" role="alert">
-                <i class="fa-solid fa-circle-check me-2"></i>El ticket ha sido cerrado con éxito.
+            <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i>
+                <strong>¡Ticket Cerrado!</strong> El reclamo ha sido marcado como resuelto y pasó a modo de solo lectura.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         <?php endif; ?>
 
         <?php if (isset($_GET['cambio']) && $_GET['cambio'] === 'prioridad'): ?>
-            <div class="alert alert-info shadow-sm border-0 rounded-3 mb-4" role="alert">
-                <i class="fa-solid fa-flag me-2"></i>La prioridad del ticket fue actualizada correctamente.
+            <div class="alert alert-info alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+                <i class="fa-solid fa-bolt me-2"></i>
+                <strong>Prioridad actualizada:</strong> Se modificó el nivel de urgencia del ticket y se registró en el historial.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         <?php endif; ?>
 
         <?php if (isset($_GET['cambio']) && $_GET['cambio'] === 'reabierto'): ?>
-            <div class="alert alert-warning shadow-sm border-0 rounded-3 mb-4" role="alert">
-                <i class="fa-solid fa-rotate-left me-2"></i>El ticket ha sido reabierto y vuelve a estar <strong>En Proceso</strong>.
+            <div class="alert alert-warning alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+                <i class="fa-solid fa-rotate-left me-2"></i>
+                <strong>Ticket Reabierto:</strong> El ticket volvió al estado "En Proceso" y el chat está habilitado nuevamente.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         <?php endif; ?>
 
+        <!-- Cabecera del Ticket con Botones de Estado -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h2 class="fw-bold text-dark mb-0">
+                    Ticket #<?= htmlspecialchars($ticket->id) ?>: <?= htmlspecialchars($ticket->titulo) ?>
+                </h2>
+                <span class="text-muted small">
+                    Abierto el <?= date('d/m/Y \a \l\a\s H:i', strtotime($ticket->fecha_creacion)) ?>
+                </span>
+            </div>
+
+            <!-- Acciones de Cierre / Reapertura (RN03) -->
+            <div class="d-flex align-items-center gap-2">
+                <?php if ($ticket->estado !== 'Cerrado'): ?>
+                    <button type="button" class="btn btn-success fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCerrarTicket">
+                        <i class="fa-solid fa-check-double me-2"></i>Resolver y Cerrar Ticket
+                    </button>
+                <?php else: ?>
+                    <span class="badge bg-secondary px-3 py-2 fs-6">
+                        <i class="fa-solid fa-lock me-1"></i> Caso Cerrado
+                    </span>
+                    <button type="button" class="btn btn-warning btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalReabrirTicket">
+                        <i class="fa-solid fa-rotate-left me-1"></i>Reabrir Ticket
+                    </button>
+                <?php endif; ?>
+            </div>
+        </div>
+
         <div class="row g-4">
-            <!-- Columna Izquierda: Detalles del Ticket y Gestión Operativa -->
+            <!-- Columna Izquierda: Detalles del Ticket + Herramientas del Agente -->
             <div class="col-lg-4">
+                
                 <!-- Tarjeta 1: Información del Caso -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-body p-4">
-                        <h5 class="fw-bold text-dark mb-3">Información del Caso</h5>
+                        <h5 class="fw-bold text-dark mb-3">
+                            <i class="fa-solid fa-circle-info text-primary me-2"></i>Información del Caso
+                        </h5>
                         
                         <div class="mb-3">
-                            <span class="text-muted small d-block">Asunto / Título</span>
-                            <span class="fw-bold text-primary fs-5"><?= htmlspecialchars($ticket->titulo) ?></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <span class="text-muted small d-block">Descripción Inicial del Cliente</span>
-                            <p class="bg-light p-3 rounded-3 small text-secondary mb-0"><?= nl2br(htmlspecialchars($ticket->descripcion)) ?></p>
-                        </div>
-
-                        <div class="mb-2 d-flex justify-content-between align-items-center">
-                            <span class="text-muted small">Estado Actual:</span>
-                            <?php if ($ticket->estado === 'Cerrado'): ?>
-                                <span class="badge bg-secondary">Cerrado</span>
+                            <span class="text-muted small d-block mb-1">Estado actual:</span>
+                            <?php if ($ticket->estado === 'Abierto'): ?>
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2">Abierto</span>
+                            <?php elseif ($ticket->estado === 'En Proceso'): ?>
+                                <span class="badge bg-warning bg-opacity-10 text-warning-emphasis border border-warning px-3 py-2">En Proceso</span>
                             <?php else: ?>
-                                <span class="badge bg-warning text-dark"><?= htmlspecialchars($ticket->estado) ?></span>
+                                <span class="badge bg-secondary px-3 py-2">Cerrado</span>
                             <?php endif; ?>
                         </div>
 
-                        <div class="mb-2 d-flex justify-content-between align-items-center">
-                            <span class="text-muted small">Prioridad:</span>
-                            <?php
-                                $badgePrioridad = 'bg-secondary';
-                                if ($ticket->prioridad === 'Baja') $badgePrioridad = 'bg-info text-dark';
-                                elseif ($ticket->prioridad === 'Media') $badgePrioridad = 'bg-primary';
-                                elseif ($ticket->prioridad === 'Alta') $badgePrioridad = 'bg-warning text-dark';
-                                elseif ($ticket->prioridad === 'Critica') $badgePrioridad = 'bg-danger';
-                            ?>
-                            <span class="badge <?= $badgePrioridad ?>"><?= htmlspecialchars($ticket->prioridad) ?></span>
+                        <div class="mb-3">
+                            <span class="text-muted small d-block mb-1">Prioridad:</span>
+                            <?php if ($ticket->prioridad === 'Baja'): ?>
+                                <span class="badge bg-info bg-opacity-10 text-info-emphasis border border-info px-2 py-1">Baja</span>
+                            <?php elseif ($ticket->prioridad === 'Media'): ?>
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1">Media</span>
+                            <?php elseif ($ticket->prioridad === 'Alta'): ?>
+                                <span class="badge bg-warning text-dark px-2 py-1">Alta</span>
+                            <?php elseif ($ticket->prioridad === 'Critica'): ?>
+                                <span class="badge bg-danger px-2 py-1">Crítica</span>
+                            <?php endif; ?>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="text-muted small">Fecha Creación:</span>
-                            <span class="small text-secondary"><?= date('d/m/Y H:i', strtotime($ticket->fecha_creacion)) ?></span>
+                        <div class="mb-3">
+                            <span class="text-muted small d-block mb-1">Cliente solicitante:</span>
+                            <div class="fw-semibold text-dark small">
+                                <i class="fa-solid fa-user text-primary me-1"></i>
+                                <?= htmlspecialchars(($ticket->cliente_nombre ?? '') . ' ' . ($ticket->cliente_apellido ?? '')) ?>
+                            </div>
+                            <span class="text-muted" style="font-size: 0.78rem;">
+                                <i class="fa-regular fa-envelope me-1"></i><?= htmlspecialchars($ticket->cliente_email ?? '') ?>
+                            </span>
                         </div>
+
+                        <div class="mb-3">
+                            <span class="text-muted small d-block mb-1">Categoría:</span>
+                            <span class="badge bg-light text-dark border">
+                                <i class="fa-solid fa-tag text-secondary me-1"></i><?= htmlspecialchars($ticket->categoria_nombre ?? 'General') ?>
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <span class="text-muted small d-block mb-1">Agente a cargo:</span>
+                            <span class="fw-medium text-dark small">
+                                <i class="fa-solid fa-headset text-info me-1"></i>
+                                <?= !empty($ticket->id_agente) ? htmlspecialchars($ticket->agente_nombre . ' ' . $ticket->agente_apellido) : 'Sin asignar' ?>
+                            </span>
+                        </div>
+
+                        <hr class="text-muted opacity-25">
+
+                        <div class="mb-2">
+                            <span class="text-muted small d-block mb-1">Descripción inicial del Cliente:</span>
+                            <p class="text-dark small bg-light p-3 rounded-3 mb-0" style="white-space: pre-line;"><?= htmlspecialchars($ticket->descripcion) ?></p>
+                            
+                            <?php if (!empty($archivosTicket)): ?>
+                                <div class="mt-2 pt-2 border-top">
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-paperclip me-1"></i>Adjunto inicial:</span>
+                                    <?php foreach ($archivosTicket as $arch): ?>
+                                        <a href="/DeskFlow/<?= htmlspecialchars($arch->ruta_archivo) ?>" target="_blank" class="btn btn-sm btn-outline-secondary py-1 px-2 mb-1" style="font-size: 0.75rem;">
+                                            <i class="fa-solid fa-file-arrow-down me-1"></i><?= htmlspecialchars($arch->nombre_original) ?>
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if (!empty($ticket->fecha_cierre)): ?>
+                            <hr class="text-muted opacity-25">
+                            <div>
+                                <span class="text-muted small d-block mb-1">Fecha de cierre:</span>
+                                <span class="text-secondary small fw-medium">
+                                    <i class="fa-regular fa-calendar-check me-1"></i>
+                                    <?= date('d/m/Y H:i', strtotime($ticket->fecha_cierre)) ?>
+                                </span>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
 
-                <!-- Tarjeta 2: Gestión Operativa (Prioridad y Reasignación - Solo si no está cerrado) -->
+                <!-- Tarjeta 2: Gestión Operativa (Prioridad y Derivación) -->
                 <?php if ($ticket->estado !== 'Cerrado'): ?>
-                    <div class="card border-0 shadow-sm rounded-4 mb-4">
-                        <div class="card-body p-4">
-                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-sliders me-2 text-primary"></i>Gestión Operativa</h6>
-                            
-                            <!-- Formulario 1: Cambiar Prioridad -->
-                            <form action="/DeskFlow/agente/cambiarPrioridad" method="POST" class="mb-4">
-                                <input type="hidden" name="id_ticket" value="<?= $ticket->id ?>">
-                                <label class="form-label small fw-semibold text-secondary mb-1">Cambiar Prioridad</label>
-                                <div class="input-group input-group-sm">
-                                    <select name="prioridad" class="form-select" required>
-                                        <option value="Baja" <?= $ticket->prioridad === 'Baja' ? 'selected' : '' ?>>Baja</option>
-                                        <option value="Media" <?= $ticket->prioridad === 'Media' ? 'selected' : '' ?>>Media</option>
-                                        <option value="Alta" <?= $ticket->prioridad === 'Alta' ? 'selected' : '' ?>>Alta</option>
-                                        <option value="Critica" <?= $ticket->prioridad === 'Critica' ? 'selected' : '' ?>>Crítica</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-outline-primary fw-semibold">Actualizar</button>
-                                </div>
-                            </form>
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold text-dark mb-3">
+                            <i class="fa-solid fa-sliders text-primary me-2"></i>Gestión Operativa
+                        </h6>
 
-                            <!-- Formulario 2: Reasignar / Derivar a otro Agente -->
-                            <form action="/DeskFlow/agente/reasignarTicket" method="POST">
-                                <input type="hidden" name="id_ticket" value="<?= $ticket->id ?>">
-                                <label class="form-label small fw-semibold text-secondary mb-1">Derivar a otro Agente</label>
-                                <div class="input-group input-group-sm">
-                                    <select name="id_agente" class="form-select" required>
-                                        <option value="" disabled selected>Seleccionar compañero...</option>
-                                        <?php if (!empty($agentes)): ?>
-                                            <?php foreach ($agentes as $ag): ?>
-                                                <?php if ($ag->id != $_SESSION['USER']['id_usuario']): ?>
-                                                    <option value="<?= $ag->id ?>">
-                                                        <?= htmlspecialchars($ag->nombre . ' ' . $ag->apellido) ?>
-                                                    </option>
-                                                <?php endif; ?>
-                                            <?php endforeach; ?>
-                                        <?php endif; ?>
-                                    </select>
-                                    <button type="submit" class="btn btn-outline-secondary fw-semibold">Derivar</button>
-                                </div>
-                                <div class="form-text" style="font-size: 0.72rem;">Al derivarlo, el ticket pasará a la bandeja de tu compañero.</div>
-                            </form>
+                        <!-- Formulario Cambiar Prioridad -->
+                        <form action="/DeskFlow/agente/cambiarPrioridad" method="POST" class="mb-4">
+                            <input type="hidden" name="id_ticket" value="<?= htmlspecialchars($ticket->id) ?>">
+                            <label class="form-label small text-muted fw-semibold mb-1">Cambiar Prioridad</label>
+                            <div class="input-group input-group-sm">
+                                <select name="prioridad" class="form-select">
+                                    <option value="Baja" <?= $ticket->prioridad === 'Baja' ? 'selected' : '' ?>>Baja</option>
+                                    <option value="Media" <?= $ticket->prioridad === 'Media' ? 'selected' : '' ?>>Media</option>
+                                    <option value="Alta" <?= $ticket->prioridad === 'Alta' ? 'selected' : '' ?>>Alta</option>
+                                    <option value="Critica" <?= $ticket->prioridad === 'Critica' ? 'selected' : '' ?>>Crítica</option>
+                                </select>
+                                <button type="submit" class="btn btn-outline-primary fw-semibold">
+                                    Guardar
+                                </button>
+                            </div>
+                        </form>
 
-                        </div>
+                        <!-- Formulario Reasignar a otro Agente -->
+                        <form action="/DeskFlow/agente/reasignarTicket" method="POST">
+                            <input type="hidden" name="id_ticket" value="<?= htmlspecialchars($ticket->id) ?>">
+                            <label class="form-label small text-muted fw-semibold mb-1">Derivar a otro Agente</label>
+                            <div class="input-group input-group-sm">
+                                <select name="id_agente" class="form-select" required>
+                                    <option value="" disabled selected>Seleccionar colega...</option>
+                                    <?php if (!empty($agentes)): ?>
+                                        <?php foreach ($agentes as $ag): ?>
+                                            <?php if ($ag->id != $_SESSION['USER']['id_usuario']): ?>
+                                                <option value="<?= htmlspecialchars($ag->id) ?>">
+                                                    <?= htmlspecialchars($ag->nombre . ' ' . $ag->apellido) ?>
+                                                </option>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </select>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-share me-1"></i>Derivar
+                                </button>
+                            </div>
+                            <div class="form-text" style="font-size: 0.75rem;">
+                                Al derivar el ticket, pasará a la bandeja personal del agente seleccionado.
+                            </div>
+                        </form>
                     </div>
+                </div>
                 <?php endif; ?>
+
             </div>
 
             <!-- Columna Derecha: Hilo de Conversación (Chat) -->
             <div class="col-lg-8">
-                <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-header bg-white py-3 px-4 border-0">
-                        <h5 class="fw-bold text-dark mb-0"><i class="fa-regular fa-comments me-2 text-primary"></i>Historial de Mensajes</h5>
+                <div class="card border-0 shadow-sm rounded-4 h-100 d-flex flex-column">
+                    <div class="card-header bg-white border-bottom p-3 px-4 rounded-top-4">
+                        <h5 class="fw-bold text-dark mb-0">
+                            <i class="fa-regular fa-comments text-primary me-2"></i>Hilo de Conversación con el Cliente
+                        </h5>
                     </div>
-                    
-                    <!-- Contenedor del Chat -->
-                    <div class="card-body chat-box p-4 rounded-3 m-3">
+
+                    <!-- Área de Mensajes -->
+                    <div class="card-body p-4 chat-container d-flex flex-column gap-3">
                         <?php if (!empty($mensajes)): ?>
                             <?php foreach ($mensajes as $msj): ?>
-                                <?php 
-                                    $esMio = ($msj->id_usuario == $_SESSION['USER']['id_usuario']);
-                                ?>
-                                <div class="d-flex flex-column mb-3 <?= $esMio ? 'align-items-end' : 'align-items-start' ?>">
-                                    <div class="small text-muted mb-1">
-                                        <?= $esMio ? 'Vos (Soporte)' : 'Cliente' ?> • <span style="font-size: 0.75rem;"><?= date('d/m/Y H:i', strtotime($msj->fecha_envio)) ?></span>
+                                <?php if (strpos($msj->contenido, '[SISTEMA]') === 0): ?>
+                                    <!-- Aviso centrado de Derivación / Sistema -->
+                                    <div class="d-flex justify-content-center my-2">
+                                        <div class="badge bg-warning bg-opacity-10 text-dark border border-warning px-3 py-2 rounded-pill shadow-sm fw-normal" style="font-size: 0.8rem;">
+                                            <i class="fa-solid fa-share-nodes text-warning-emphasis me-1"></i>
+                                            <?= htmlspecialchars(str_replace('[SISTEMA]', '', $msj->contenido)) ?>
+                                            <span class="text-muted ms-1" style="font-size: 0.7rem;">(<?= date('d/m/Y H:i', strtotime($msj->fecha_envio)) ?>)</span>
+                                        </div>
                                     </div>
-                                    <div class="message-bubble <?= $esMio ? 'bg-primary text-white' : 'bg-white border text-dark shadow-sm' ?>">
-                                        <?= nl2br(htmlspecialchars($msj->contenido)) ?>
-
-                                        <?php if (!empty($archivosPorMensaje[$msj->id])): ?>
-                                            <div class="mt-2 pt-2 border-top <?= $esMio ? 'border-white-50' : 'border-secondary-subtle' ?>">
-                                                <span class="small fw-semibold d-block mb-1" style="font-size: 0.72rem;">
-                                                    <i class="fa-solid fa-paperclip me-1"></i>Adjuntos:
+                                <?php elseif (!empty($msj->fecha_eliminacion)): ?>
+                                    <!-- Aviso de Mensaje Moderado / Eliminado -->
+                                    <div class="d-flex justify-content-center my-2">
+                                        <div class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill fw-normal text-wrap" style="font-size: 0.8rem;">
+                                            <i class="fa-solid fa-ban me-1"></i>
+                                            Se eliminó este mensaje: <strong>"<?= htmlspecialchars($msj->motivo_eliminacion ?? 'Incumplimiento de normas') ?>"</strong>
+                                            <span class="text-muted ms-1" style="font-size: 0.7rem;">(<?= date('d/m/Y H:i', strtotime($msj->fecha_envio)) ?>)</span>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <?php 
+                                        $esMio       = ($msj->id_usuario == $_SESSION['USER']['id_usuario']); 
+                                        $esCliente   = (($msj->id_rol ?? 1) == 1);
+                                        $nombreAutor = trim(($msj->nombre ?? '') . ' ' . ($msj->apellido ?? ''));
+                                        $tieneTexto  = !empty(trim($msj->contenido));
+                                    ?>
+                                    <div class="d-flex flex-column <?= $esMio ? 'align-items-end' : 'align-items-start' ?>">
+                                        <div class="chat-bubble p-3 rounded-4 shadow-sm <?= $esMio ? 'bg-primary text-white' : ($esCliente ? 'bg-white border text-dark' : 'bg-info bg-opacity-10 border border-info text-dark') ?>">
+                                            <div class="d-flex justify-content-between align-items-center mb-1 gap-3">
+                                                <span class="fw-bold small <?= $esMio ? 'text-white' : ($esCliente ? 'text-primary' : 'text-info-emphasis') ?>">
+                                                    <?php if ($esMio): ?>
+                                                        <i class="fa-solid fa-headset me-1"></i><?= htmlspecialchars($nombreAutor) ?> (Vos)
+                                                    <?php elseif ($esCliente): ?>
+                                                        <i class="fa-solid fa-user me-1"></i><?= htmlspecialchars($nombreAutor ?: 'Cliente') ?> (Cliente)
+                                                    <?php else: ?>
+                                                        <i class="fa-solid fa-headset me-1"></i><?= htmlspecialchars($nombreAutor ?: 'Agente') ?> (Agente)
+                                                    <?php endif; ?>
                                                 </span>
-                                                <div class="d-flex flex-wrap gap-2">
-                                                    <?php foreach ($archivosPorMensaje[$msj->id] as $adj): ?>
-                                                        <?php
-                                                            $esImagen = strpos($adj->tipo_mime, 'image/') === 0;
-                                                            $rutaWeb = '/DeskFlow/' . htmlspecialchars($adj->ruta_archivo);
-                                                        ?>
-                                                        <?php if ($esImagen): ?>
-                                                            <a href="<?= $rutaWeb ?>" target="_blank" class="d-inline-block text-decoration-none">
-                                                                <img src="<?= $rutaWeb ?>" alt="<?= htmlspecialchars($adj->nombre_original) ?>"
-                                                                     class="img-thumbnail rounded-3" style="max-height: 80px; max-width: 120px; object-fit: cover;">
-                                                            </a>
-                                                        <?php else: ?>
-                                                            <a href="<?= $rutaWeb ?>" target="_blank" download="<?= htmlspecialchars($adj->nombre_original) ?>"
-                                                               class="btn btn-sm <?= $esMio ? 'btn-light text-primary' : 'btn-outline-primary' ?> d-flex align-items-center gap-1 py-1 px-2" style="font-size: 0.75rem;">
-                                                                <i class="fa-solid fa-file-arrow-down"></i>
-                                                                <span class="text-truncate" style="max-width: 150px;"><?= htmlspecialchars($adj->nombre_original) ?></span>
-                                                            </a>
-                                                        <?php endif; ?>
+                                                <span class="opacity-75" style="font-size: 0.75rem;">
+                                                    <?= date('d/m/Y H:i', strtotime($msj->fecha_envio)) ?>
+                                                </span>
+                                            </div>
+
+                                            <?php if ($tieneTexto): ?>
+                                                <p class="mb-0 small" style="white-space: pre-line;"><?= htmlspecialchars($msj->contenido) ?></p>
+                                            <?php endif; ?>
+
+                                            <?php if (!empty($archivosPorMensaje[$msj->id])): ?>
+                                                <div class="<?= $tieneTexto ? 'mt-2 pt-2 border-top ' . ($esMio ? 'border-light border-opacity-25' : 'border-secondary border-opacity-25') : 'mt-1' ?>">
+                                                    <?php foreach ($archivosPorMensaje[$msj->id] as $arch): ?>
+                                                        <div class="mt-1">
+                                                            <?php if (strpos($arch->tipo_mime, 'image/') === 0): ?>
+                                                                <a href="/DeskFlow/<?= htmlspecialchars($arch->ruta_archivo) ?>" target="_blank">
+                                                                    <img src="/DeskFlow/<?= htmlspecialchars($arch->ruta_archivo) ?>" alt="<?= htmlspecialchars($arch->nombre_original) ?>" class="img-fluid rounded-3 mb-1 border" style="max-height: 180px; object-fit: cover;">
+                                                                </a>
+                                                            <?php endif; ?>
+                                                            <div>
+                                                                <a href="/DeskFlow/<?= htmlspecialchars($arch->ruta_archivo) ?>" target="_blank" class="text-decoration-none small <?= $esMio ? 'text-white fw-semibold' : 'text-primary fw-semibold' ?>" style="font-size: 0.78rem;">
+                                                                    <i class="fa-solid fa-paperclip me-1"></i><?= htmlspecialchars($arch->nombre_original) ?>
+                                                                </a>
+                                                            </div>
+                                                        </div>
                                                     <?php endforeach; ?>
                                                 </div>
-                                            </div>
-                                        <?php endif; ?>
-
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
-                                </div>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <div class="text-center py-4 text-muted small">
-                                No hay mensajes en este hilo todavía. Escribí tu primera respuesta abajo.
+                            <div class="text-center my-auto py-4">
+                                <i class="fa-regular fa-comment-dots text-muted mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                <p class="text-muted small mb-0">Todavía no hay respuestas en este ticket. ¡Escribile al cliente para iniciar el soporte!</p>
                             </div>
                         <?php endif; ?>
                     </div>
 
-                    <!-- Formulario de Respuesta (Solo si el ticket NO está cerrado - RN03) -->
-                    <div class="card-footer bg-white p-4 border-0">
+                    <!-- Pie de Tarjeta: Formulario de Respuesta (RN03) -->
+                    <div class="card-footer bg-white border-top p-3 px-4 rounded-bottom-4">
+                        <?php if (!empty($error)): ?>
+                            <div class="alert alert-danger py-2 small mb-2"><?= htmlspecialchars($error) ?></div>
+                        <?php endif; ?>
+
                         <?php if ($ticket->estado !== 'Cerrado'): ?>
-                            <form action="" method="POST" enctype="multipart/form-data">
-                                <div class="mb-3">
-                                    <label for="contenido" class="form-label small fw-bold text-secondary">Escribir respuesta al cliente:</label>
-                                    <textarea class="form-control" name="contenido" rows="3" placeholder="Escribí tu mensaje aquí..." required></textarea>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="adjunto" class="form-label small fw-bold text-secondary">Adjuntar archivo (opcional):</label>
-                                    <input type="file" class="form-control form-control-sm" id="adjunto" name="adjunto" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.txt">
-                                    <div class="form-text" style="font-size: 0.72rem;">Permitidos: JPG, PNG, PDF, DOC, TXT (Máx: 5MB)</div>
-                                </div>
-                                <div class="text-end">
-                                    <button type="submit" class="btn btn-primary fw-semibold px-4 shadow-sm">
-                                        <i class="fa-solid fa-paper-plane me-1"></i>Enviar Respuesta
+                            <form action="/DeskFlow/agente/ver/<?= htmlspecialchars($ticket->id) ?>" method="POST" enctype="multipart/form-data">
+                                <div class="input-group mb-2">
+                                    <textarea name="contenido" class="form-control bg-light" rows="2" placeholder="Escribí tu respuesta técnica o adjuntá una imagen..."></textarea>
+                                    <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                        <i class="fa-regular fa-paper-plane me-1"></i>Responder
                                     </button>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div class="input-group input-group-sm" style="max-width: 360px;">
+                                        <span class="input-group-text bg-light text-secondary"><i class="fa-solid fa-paperclip"></i></span>
+                                        <input type="file" name="adjunto" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.gif,.pdf,.txt,.doc,.docx">
+                                    </div>
+                                    <span class="text-muted" style="font-size: 0.75rem;">Máx. 5MB (JPG, PNG, PDF, DOC, TXT)</span>
                                 </div>
                             </form>
                         <?php else: ?>
-                            <div class="alert alert-secondary text-center small mb-0 py-3" role="alert">
-                                <i class="fa-solid fa-lock me-2"></i>Este ticket se encuentra cerrado. Si necesitás retomar el caso, usá el botón <strong>Reabrir Ticket</strong> arriba a la derecha.
+                            <div class="alert alert-secondary mb-0 text-center py-2 small">
+                                <i class="fa-solid fa-lock me-1"></i>
+                                Este ticket se encuentra <strong>Cerrado</strong>. Si necesitás enviar nuevos mensajes, hacé clic en <strong>"Reabrir Ticket"</strong> arriba a la derecha.
                             </div>
                         <?php endif; ?>
                     </div>
@@ -279,54 +364,66 @@
 
     </div>
 
-    <!-- MODAL 1: CONFIRMACIÓN PARA CERRAR EL TICKET -->
-    <div class="modal fade" id="modalCerrarTicket" tabindex="-1" aria-labelledby="modalCerrarTicketLabel" aria-hidden="true">
+    <!-- Modal de Confirmación para Cerrar Ticket -->
+    <?php if ($ticket->estado !== 'Cerrado'): ?>
+    <div class="modal fade" id="modalCerrarTicket" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow rounded-4">
-                <div class="modal-body text-center p-4">
-                    <div class="mb-3 text-warning">
-                        <i class="fa-solid fa-triangle-exclamation" style="font-size: 3.5rem;"></i>
-                    </div>
-                    <h4 class="fw-bold text-dark mb-2" id="modalCerrarTicketLabel">¿Estás seguro de que querés cerrar el Ticket?</h4>
-                    <p class="text-secondary small mb-4">
-                        Una vez cerrado, el ticket pasará a ser de <strong>solo lectura</strong> (Regla RN03).
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark">
+                        <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Confirmar Cierre de Ticket
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <p class="text-secondary mb-2">
+                        ¿Estás seguro de que deseas dar por resuelto y cerrar el <strong>Ticket #<?= htmlspecialchars($ticket->id) ?></strong>?
                     </p>
-                    <div class="d-flex justify-content-center gap-2">
-                        <button type="button" class="btn btn-secondary btn-sm px-4" data-bs-dismiss="modal">Cancelar</button>
-                        <a href="/DeskFlow/agente/cerrar/<?= $ticket->id ?>" class="btn btn-danger btn-sm px-4 fw-semibold">
-                            Sí, cerrar ticket
-                        </a>
+                    <div class="p-3 bg-light rounded-3 small text-muted">
+                        <i class="fa-solid fa-lock me-1"></i>
+                        <strong>Atención (RN03):</strong> El ticket pasará a estado <strong>Cerrado</strong> (solo lectura).
                     </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light fw-medium" data-bs-dismiss="modal">Cancelar</button>
+                    <a href="/DeskFlow/agente/cerrar/<?= htmlspecialchars($ticket->id) ?>" class="btn btn-success fw-semibold px-4">
+                        <i class="fa-solid fa-check me-1"></i>Sí, cerrar ticket
+                    </a>
                 </div>
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
-    <!-- MODAL 2: CONFIRMACIÓN PARA REABRIR EL TICKET -->
-    <div class="modal fade" id="modalReabrirTicket" tabindex="-1" aria-labelledby="modalReabrirTicketLabel" aria-hidden="true">
+    <!-- Modal de Confirmación para Reabrir Ticket -->
+    <?php if ($ticket->estado === 'Cerrado'): ?>
+    <div class="modal fade" id="modalReabrirTicket" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow rounded-4">
-                <form action="/DeskFlow/agente/reabrirTicket" method="POST">
-                    <input type="hidden" name="id_ticket" value="<?= $ticket->id ?>">
-                    <div class="modal-body text-center p-4">
-                        <div class="mb-3 text-warning">
-                            <i class="fa-solid fa-rotate-left" style="font-size: 3.5rem;"></i>
-                        </div>
-                        <h4 class="fw-bold text-dark mb-2" id="modalReabrirTicketLabel">¿Reabrir este Ticket?</h4>
-                        <p class="text-secondary small mb-4">
-                            El ticket volverá al estado <strong>En Proceso</strong> y se habilitará nuevamente el envío de mensajes en el chat.
-                        </p>
-                        <div class="d-flex justify-content-center gap-2">
-                            <button type="button" class="btn btn-secondary btn-sm px-4" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="submit" class="btn btn-warning btn-sm px-4 fw-semibold">
-                                Sí, reabrir ticket
-                            </button>
-                        </div>
-                    </div>
-                </form>
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark">
+                        <i class="fa-solid fa-rotate-left text-warning me-2"></i>Reabrir Ticket #<?= htmlspecialchars($ticket->id) ?>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <p class="text-secondary small mb-0">
+                        ¿Deseás reabrir este caso? El ticket volverá al estado <strong>En Proceso</strong>, se limpiará la fecha de cierre y tanto vos como el cliente podrán volver a enviar mensajes.
+                    </p>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light fw-medium" data-bs-dismiss="modal">Cancelar</button>
+                    <form action="/DeskFlow/agente/reabrirTicket" method="POST" class="d-inline">
+                        <input type="hidden" name="id_ticket" value="<?= htmlspecialchars($ticket->id) ?>">
+                        <button type="submit" class="btn btn-warning fw-semibold px-4">
+                            <i class="fa-solid fa-unlock me-1"></i>Sí, Reabrir
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>

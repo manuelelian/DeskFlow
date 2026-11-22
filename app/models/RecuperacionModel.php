@@ -5,19 +5,19 @@ namespace app\models;
 use \Model;
 use \DataBase;
 
-class RecuperacionModel extends Model {
-
+class RecuperacionModel extends Model
+{
     /**
-     * Guarda un token de recuperación para un usuario
-     * Recibe el ID del usuario, el token generado y la fecha de expiración calculada
+     * Guarda un token de recuperación (ya hasheado) para un usuario
      */
-    public function guardarToken($id_usuario, $token, $fecha_expiracion) {
+    public function guardarToken($id_usuario, $tokenHash, $fecha_expiracion)
+    {
         $sql = "INSERT INTO recuperacion_passwords (id_usuario, token, fecha_expiracion) 
                 VALUES (:id_usuario, :token, :fecha_expiracion)";
         
         $params = [
             ':id_usuario'       => $id_usuario,
-            ':token'            => $token,
+            ':token'            => $tokenHash,
             ':fecha_expiracion' => $fecha_expiracion
         ];
 
@@ -25,29 +25,25 @@ class RecuperacionModel extends Model {
     }
 
     /**
-     * Verifica si un token es válido y no ha expirado
-     * Retorna el objeto con los datos del token o false
+     * Verifica si un token hasheado es válido y no ha expirado
      */
-    public function obtenerPorToken($token) {
-        // Buscamos el token y le pedimos a MySQL que solo lo traiga si la fecha_expiracion 
-        // es mayor (>) a la fecha y hora exacta de este mismo instante (NOW())
+    public function obtenerPorToken($tokenHash)
+    {
         $sql = "SELECT * FROM recuperacion_passwords 
                 WHERE token = :token AND fecha_expiracion > NOW()";
         
         $params = [
-            ':token' => $token
+            ':token' => $tokenHash
         ];
 
         return DataBase::getRecord($sql, $params);
     }
 
     /**
-     * Elimina los tokens asociados a un usuario (útil después de un cambio de clave exitoso)
+     * Elimina los tokens asociados a un usuario específico
      */
-    public function eliminarTokensPorUsuario($id_usuario) {
-        // ¡Ojo aquí! A diferencia de los otros modelos donde hacíamos "borrado lógico", 
-        // aquí SÍ hacemos un DELETE físico. Los tokens son basura temporal de un solo uso; 
-        // no necesitamos mantener auditoría de tokens viejos en el sistema.
+    public function eliminarTokensPorUsuario($id_usuario)
+    {
         $sql = "DELETE FROM recuperacion_passwords WHERE id_usuario = :id_usuario";
         
         $params = [
@@ -55,5 +51,14 @@ class RecuperacionModel extends Model {
         ];
 
         return DataBase::execute($sql, $params);
+    }
+
+    /**
+     * Elimina físicamente todos los tokens cuya fecha de expiración ya venció
+     */
+    public function eliminarTokensExpirados()
+    {
+        $sql = "DELETE FROM recuperacion_passwords WHERE fecha_expiracion <= NOW()";
+        return DataBase::execute($sql);
     }
 }

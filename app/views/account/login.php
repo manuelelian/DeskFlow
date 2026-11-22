@@ -26,8 +26,16 @@
       <p class="text-secondary small mb-0">Ingresá tus credenciales para acceder</p>
     </div>
 
-    <!-- Mensaje de Error (Enviado desde SessionController) -->
-    <?php if (isset($error_login) && !empty($error_login)): ?>
+    <!-- Mensaje de Éxito al Verificar Correo -->
+    <?php if (isset($_GET['verificado']) && $_GET['verificado'] == '1'): ?>
+      <div class="alert alert-success d-flex align-items-center rounded-3 px-3 py-2 border-0 shadow-sm mb-3" role="alert">
+        <i class="fa-solid fa-circle-check me-2 fs-6"></i>
+        <div class="small fw-medium">¡Cuenta verificada con éxito! Ya podés iniciar sesión.</div>
+      </div>
+    <?php endif; ?>
+
+    <!-- Mensaje de Error (si existe en PHP) -->
+    <?php if (!empty($error_login)): ?>
       <div class="alert alert-danger d-flex align-items-center rounded-3 px-3 py-2 border-0 shadow-sm mb-3" role="alert">
         <i class="fa-solid fa-circle-exclamation me-2 fs-6"></i>
         <div class="small fw-medium"><?= htmlspecialchars($error_login) ?></div>
@@ -35,16 +43,15 @@
     <?php endif; ?>
 
     <!-- Formulario de Login -->
-    <!-- El action apunta a la ruta que procesará el login -->
-    <form action="/DeskFlow/account/login" method="POST">
+    <form action="/DeskFlow/account/login" method="POST" novalidate>
       
-      <!-- Usuario / Email -->
+      <!-- Email -->
       <div class="mb-3">
-        <label for="email" class="form-label small fw-bold text-secondary">EMAIL</label>
+        <label for="email" class="form-label small fw-bold text-secondary">CORREO ELECTRÓNICO</label>
         <div class="input-group">
           <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-envelope"></i></span>
-          <!-- Mantenemos el email ingresado si hay un error -->
-          <input type="email" class="form-control bg-light" name="email" id="email" placeholder="ejemplo@correo.com" value="<?= htmlspecialchars($email_ingresado ?? '') ?>" required autofocus>
+          <input type="email" class="form-control bg-light" name="email" id="email" 
+                 placeholder="ejemplo@correo.com" value="<?= htmlspecialchars($email_ingresado ?? '') ?>" required autofocus>
         </div>
       </div>
 
@@ -54,6 +61,9 @@
         <div class="input-group">
           <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-lock"></i></span>
           <input type="password" class="form-control bg-light" name="password" id="password" placeholder="••••••••" required>
+          <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password', this)">
+            <i class="fa-regular fa-eye"></i>
+          </button>
         </div>
       </div>
 
@@ -64,14 +74,35 @@
 
     </form>
 
-    <!-- Enlaces de Registro y Recuperación (Rutas relativas) -->
-    <div class="d-flex flex-column align-items-center mt-4 text-center small gap-3">
-      <a href="/DeskFlow/account/recuperar_contrasena" class="text-decoration-none text-primary fw-medium">¿Olvidaste tu contraseña?</a>
-      <a href="/DeskFlow/account/registro" class="text-decoration-none text-primary fw-medium">Crear una cuenta</a>
+    <!-- Enlaces de Registro y Recuperación -->
+    <div class="d-flex flex-column align-items-center mt-4 text-center small gap-2">
+      <a href="/DeskFlow/account/recuperar_contrasena" class="text-decoration-none text-primary fw-medium">
+        ¿Olvidaste tu contraseña?
+      </a>
+      <div>
+        <span class="text-muted">¿No tenés cuenta?</span>
+        <a href="/DeskFlow/account/registro" class="text-decoration-none text-primary fw-medium ms-1">Crear una cuenta</a>
+      </div>
     </div>
+
   </div>
 
   <!-- Bootstrap 5 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+  </script>
 </body>
 </html>

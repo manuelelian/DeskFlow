@@ -41,14 +41,6 @@
         <i class="fa-solid fa-circle-check me-2 fs-6"></i>
         <div class="small fw-medium"><?= htmlspecialchars($exito) ?></div>
       </div>
-      <?php if (!empty($link_directo)): ?>
-        <div class="card bg-light border-0 p-3 mb-3 rounded-3 small">
-          <span class="text-muted d-block mb-1"><strong>Simulación de Correo (Modo Desarrollo):</strong></span>
-          <a href="<?= htmlspecialchars($link_directo) ?>" class="text-break small fw-bold text-primary">
-            Restablecer Contraseña Ahora
-          </a>
-        </div>
-      <?php endif; ?>
     <?php endif; ?>
 
     <!-- Formulario de Solicitud -->

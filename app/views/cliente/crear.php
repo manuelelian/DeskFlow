@@ -11,22 +11,8 @@
 </head>
 <body class="bg-light">
 
-    <!-- Navbar Superior -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/DeskFlow/cliente">
-                <i class="fa-solid fa-headset me-2"></i>DeskFlow <span class="fw-light fs-6">| Portal Cliente</span>
-            </a>
-            <div class="d-flex align-items-center">
-                <span class="navbar-text text-white me-3">
-                    <i class="fa-regular fa-user me-1"></i> Hola, <?= htmlspecialchars($_SESSION['USER']['name'] ?? 'Cliente') ?>
-                </span>
-                <a href="/DeskFlow/account/salir" class="btn btn-outline-light btn-sm">
-                    <i class="fa-solid fa-right-from-bracket me-1"></i>Salir
-                </a>
-            </div>
-        </div>
-    </nav>
+    <!-- Navbar Superior Unificada -->
+    <?php include __DIR__ . '/../inc/topbar.php'; ?>
 
     <!-- Contenido Principal -->
     <div class="container pb-5">

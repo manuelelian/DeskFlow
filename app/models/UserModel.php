@@ -90,20 +90,24 @@ class UserModel extends Model {
     }
 
     /**
-     * Actualiza los datos básicos del perfil de un usuario
-     * Recibe el ID del usuario y un array asociativo con los nuevos datos (nombre, apellido)
-     * Retorna el resultado de la ejecución
+     * Actualiza los datos básicos del perfil de un usuario (nombre, apellido y email)
      */
     public function actualizarPerfil($id, $datos) {
-        $sql = "UPDATE usuarios SET nombre = :nombre, apellido = :apellido WHERE id = :id AND fecha_eliminacion IS NULL";
+        $sql = "UPDATE usuarios 
+                SET nombre = :nombre, 
+                    apellido = :apellido, 
+                    email = :email,
+                    modificado_por = :modificado_por
+                WHERE id = :id AND fecha_eliminacion IS NULL";
         
         $params = [
-            ':nombre'   => $datos['nombre'],
-            ':apellido' => $datos['apellido'],
-            ':id'       => $id
+            ':nombre'         => $datos['nombre'],
+            ':apellido'       => $datos['apellido'],
+            ':email'          => $datos['email'],
+            ':modificado_por' => $id,
+            ':id'             => $id
         ];
         
-        // Usamos el método estático execute() del profesor para realizar el UPDATE
         return DataBase::execute($sql, $params);
     }
 
